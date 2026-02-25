@@ -11415,6 +11415,25 @@ function prepareAssetStatusUpdate(data, currentAsset, hdrs, user, nowStr) {
     }
   }
   
+  // Transfer/Lease To — auto-release job assignment (asset is leaving this country/entity)
+  if (ASSET_STATUS_RULES.requiresDestination.includes(data.newStatus)) {
+    var xferCurrentJob = currentAsset['Current Job Number'] || '';
+    if (xferCurrentJob) {
+      try {
+        var xferSerNo = currentAsset['Ser. No.'] || '';
+        var xferRecId = currentAsset['Record ID'] || '';
+        if (xferSerNo) {
+          unassignEquipmentFromJob(xferSerNo, xferRecId);
+          Logger.log('🔓 ' + data.newStatus + ': Auto-unassigned from job ' + xferCurrentJob);
+        }
+      } catch(e) {
+        Logger.log('⚠️ ' + data.newStatus + ' auto-unassign warning: ' + e.toString());
+      }
+    }
+    updateData['Current Job Number'] = '';
+    updateData['Current Job'] = '';
+  }
+
   // Transfer/Lease To fields
   // Reference: saveEditAssetData() lines 707-733
   if (ASSET_STATUS_RULES.requiresDestination.includes(data.newStatus)) {
@@ -11429,6 +11448,12 @@ function prepareAssetStatusUpdate(data, currentAsset, hdrs, user, nowStr) {
       Logger.log('🏭 Transfer destination plant: ' + destPlant + ' in ' + destCountry);
     }
     
+    // ══ Transfer To: Store logistics cost and currency if provided ══
+    var xferCost = parseFloat(data.transferCost || data['_transferCost'] || data.accSf_transferCost || 0);
+    var xferCurrency = data.transferCurrency || data['_transferCurrency'] || data.accSf_transferCurrency || '';
+    if (xferCost > 0) updateData['Transfer Cost'] = xferCost;
+    if (xferCurrency) updateData['Transfer Cost Currency'] = xferCurrency;
+
     // ══ Transfer To / Lease To: If rates sum to 0, clear rate fields ══
     // Reference: Gho_EditDeleteCode.gs lines 710-714
     var xferDailyR = parseFloat(data.dailyRate || data['_dailyRate'] || 0);
@@ -11467,13 +11492,15 @@ function prepareAssetStatusUpdate(data, currentAsset, hdrs, user, nowStr) {
   // Repair/Refurbish fields
   // Reference: saveEditAssetData() lines 744-749
   if (ASSET_STATUS_RULES.showRepairFields.includes(data.newStatus)) {
-    var repairCost = parseFloat(data.repairCost || data['_repairCost'] || data.repairRefurbCost || 0);
+    var repairCost = parseFloat(data.repairCost || data['_repairCost'] || data.repairRefurbCost || data.accSf_repairCost || 0);
+    var repairCurrency = data.repairCurrency || data['_repairCurrency'] || data.accSf_repairCurrency || '';
     if (repairCost > 0) {
       updateData['Repair Cost (USD)'] = repairCost;
     } else {
-      // ══ Repair: Clear cost if zero (don't store) ══
-      // Reference: saveEditAssetData() line 744-746
       updateData['Repair Cost (USD)'] = '';
+    }
+    if (repairCurrency) {
+      updateData['Repair Cost Currency'] = repairCurrency;
     }
     // Clear rental fields when going to repair
     updateData['Daily Rental Rate (USD)'] = '';
@@ -11515,16 +11542,20 @@ function prepareAssetStatusUpdate(data, currentAsset, hdrs, user, nowStr) {
   
   // Movement — intra-country plant-to-plant
   if (data.newStatus === 'Movement') {
-    var movDestPlant = data.movementDestPlant || data['_movementDestPlant'] || '';
+    var movDestPlant = data.movementDestPlant || data['_movementDestPlant'] || data.accSf_movementDestPlant || '';
     if (movDestPlant) {
       updateData['Current Location'] = movDestPlant;
       Logger.log('🚛 Movement: Plant changed to ' + movDestPlant);
     }
-    var movementCost = parseFloat(data.movementCost || data['_movementCost'] || 0);
+    var movementCost = parseFloat(data.movementCost || data['_movementCost'] || data.accSf_movementCost || 0);
+    var movementCurrency = data.movementCurrency || data['_movementCurrency'] || data.accSf_movementCurrency || '';
     if (movementCost > 0) {
       updateData['Movement Cost (USD)'] = movementCost;
     }
-    // Movement doesn't change country, doesn't affect job
+    if (movementCurrency) {
+      updateData['Movement Cost Currency'] = movementCurrency;
+    }
+    // Movement doesn't change country; clear job assignment
     updateData['Current Job Number'] = '';
     updateData['Current Job'] = '';
   }
@@ -11581,6 +11612,29 @@ function prepareAssetStatusUpdate(data, currentAsset, hdrs, user, nowStr) {
     updateData['Daily Rental Rate (USD)'] = '';
   }
   
+  // Out of Service — clear job assignment and rates
+  if (data.newStatus === 'Out of Service') {
+    var oosCurrentJob = currentAsset['Current Job Number'] || '';
+    if (oosCurrentJob) {
+      try {
+        var oosSerNo = currentAsset['Ser. No.'] || '';
+        var oosRecId = currentAsset['Record ID'] || '';
+        if (oosSerNo) {
+          unassignEquipmentFromJob(oosSerNo, oosRecId);
+          Logger.log('🔓 Out of Service: Auto-unassigned from job ' + oosCurrentJob);
+        }
+      } catch(e) {
+        Logger.log('⚠️ Out of Service auto-unassign warning: ' + e.toString());
+      }
+    }
+    updateData['Current Job Number'] = '';
+    updateData['Current Job'] = '';
+    updateData['Daily Rental Rate (USD)'] = '';
+    updateData['Monthly Rate'] = '';
+    updateData['Lease Start Date'] = '';
+    Logger.log('🚫 Out of Service: Cleared job assignment and rates');
+  }
+
   // NPT (Non-Productive Time) — still on job but not billable
   if (data.newStatus === 'NPT') {
     // Keep job assignment, just change billing status

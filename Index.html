@@ -5366,7 +5366,7 @@
           </div>
           <div class="form-row">
             <label>Year Manufactured (Col R)</label>
-            <input id="yearManufacturedInput" type="number" />
+            <input id="yearManufacturedInput" type="number" min="1900" max="2099" />
           </div>
           <div class="form-row">
             <label>Power Supply (Col O)</label>
@@ -15767,7 +15767,7 @@ function deleteHistoryVersion(versionNum) {
     return;
   }
   
-  if (!confirm('Delete Version ' + versionNum + '?\n\nThis will permanently remove this version from the history. This action cannot be undone.')) {
+  if (!confirm('Delete Version ' + versionNum + '?\n\nThis will permanently remove this history record only. The asset itself will NOT be deleted.\n\nThis action cannot be undone.')) {
     return;
   }
   
@@ -16781,14 +16781,18 @@ function loadRecordData(id, tabOverride) {
           
           // CONDITIONAL REPAIR FIELDS - hidden by default, shown when status is Repair/Refurbish
           {name:'_repairCost', type:'number', min:0, step:0.01, label:'Repair/ Refurbished Cost', conditionalGroup:'repair', hidden:true, defaultFrom:'Repair Cost (USD)'},
-          
+          {name:'_repairCurrency', type:'select-dynamic', dynamicSource:'currencies', label:'Cost Currency', conditionalGroup:'repair', hidden:true},
+
           // CONDITIONAL MOVEMENT FIELDS - hidden by default, shown when status is Movement
           {name:'_movementDestPlant', type:'select-dynamic', dynamicSource:'plantsBySameCountry', label:'Destination Plant (Same Country)', conditionalGroup:'movement', hidden:true},
           {name:'_movementCost', type:'number', min:0, step:0.01, label:'Movement Cost', conditionalGroup:'movement', hidden:true, defaultFrom:'Movement Cost (USD)'},
-          
+          {name:'_movementCurrency', type:'select-dynamic', dynamicSource:'currencies', label:'Cost Currency', conditionalGroup:'movement', hidden:true},
+
           // CONDITIONAL TRANSFER FIELDS - hidden by default, shown when status is Transfer to
           {name:'_destCountry', type:'select-dynamic', dynamicSource:'allCountriesExceptUser', label:'Destination Country', conditionalGroup:'transfer', hidden:true, defaultFrom:'Transfer To'},
           {name:'_destPlant', type:'select-dynamic', dynamicSource:'plantsByDestCountry', label:'Destination Location (Plant)', conditionalGroup:'transfer', hidden:true},
+          {name:'_transferCost', type:'number', min:0, step:0.01, label:'Transfer Cost', conditionalGroup:'transfer', hidden:true},
+          {name:'_transferCurrency', type:'select-dynamic', dynamicSource:'currencies', label:'Cost Currency', conditionalGroup:'transfer', hidden:true},
           
           // CONDITIONAL STANDBY FIELDS - hidden by default, shown when status is Standby
           {name:'_standbyType', type:'select', options:['','Chargeable','Non-chargeable'], label:'Standby Type', conditionalGroup:'standby', hidden:true},
@@ -17302,7 +17306,9 @@ function loadRecordData(id, tabOverride) {
       // ✅ FIX 12: Re-enable Plant dropdown when a status that uses it is selected
       const _plantDD = window._plantFieldRef || document.querySelector('[data-field="Current Location"]');
       if (_plantDD) {
-        const enablePlantStatuses = ['rental', 'standby', 'movement', 'transfer to'];
+        // repair/refurbish: plant is the shop/facility — must be selectable
+        // movement: origin plant is read-only; only destination plant is editable
+        const enablePlantStatuses = ['rental', 'standby', 'repair', 'refurbish', 'transfer to'];
         if (enablePlantStatuses.includes(status)) {
           _plantDD.disabled = false;
           _plantDD.style.opacity = '1';
@@ -17349,31 +17355,48 @@ function loadRecordData(id, tabOverride) {
       
       // ══ LEASE TO → Country, Client, Rates, Currency, BNM ══
       else if (status === 'lease to') {
+        const leaseCurrentJob = editing.record['Current Job Number'] || '';
+        if (leaseCurrentJob) {
+          if (!confirm('⚠️ Leasing this asset will auto-release it from job "' + leaseCurrentJob + '".\n\nContinue?')) {
+            newStatusField.value = '';
+            return;
+          }
+        }
         document.querySelectorAll('[data-conditional-group="leaseTo"]').forEach(el => el.style.display = 'block');
         loadAllCountriesExceptUserDropdown('_leaseToCountry');
         loadCurrenciesDropdown('_leaseCurrency');
         _setupBNMRateFetch('_leaseCurrency', '_leaseBnmRate');
         console.log('📊 Status: LEASE TO');
       }
-      
-      // ══ TRANSFER TO → Dest Country + Cascading Plant ══
+
+      // ══ TRANSFER TO → Dest Country + Cascading Plant + Cost + Currency ══
       else if (status === 'transfer to') {
+        const xferCurrentJob = editing.record['Current Job Number'] || '';
+        if (xferCurrentJob) {
+          if (!confirm('⚠️ Transferring this asset will auto-release it from job "' + xferCurrentJob + '".\n\nContinue?')) {
+            newStatusField.value = '';
+            return;
+          }
+        }
         document.querySelectorAll('[data-conditional-group="transfer"]').forEach(el => el.style.display = 'block');
         loadAllCountriesExceptUserDropdown('_destCountry');
         setupDestinationCountryListener();
+        loadCurrenciesDropdown('_transferCurrency');
         console.log('📊 Status: TRANSFER TO');
       }
       
-      // ══ REPAIR / REFURBISH → Cost field ══
+      // ══ REPAIR / REFURBISH → Cost + Currency ══
       else if (status === 'repair' || status === 'refurbish') {
         document.querySelectorAll('[data-conditional-group="repair"]').forEach(el => el.style.display = 'block');
+        loadCurrenciesDropdown('_repairCurrency');
         console.log('📊 Status: ' + status.toUpperCase());
       }
-      
-      // ══ MOVEMENT → Dest Plant (same country only), Cost ══
+
+      // ══ MOVEMENT → Dest Plant (same country only), Cost + Currency ══
       else if (status === 'movement') {
         document.querySelectorAll('[data-conditional-group="movement"]').forEach(el => el.style.display = 'block');
         _loadMovementPlants();
+        loadCurrenciesDropdown('_movementCurrency');
         console.log('📊 Status: MOVEMENT');
       }
       
@@ -17412,6 +17435,18 @@ function loadRecordData(id, tabOverride) {
         console.log('📊 Status: WRITTEN OFF — terminal, auto-release');
       }
       
+      // ══ OUT OF SERVICE → Confirm auto-release if on job ══
+      else if (status === 'out of service') {
+        const oosCurrentJob = editing.record['Current Job Number'] || '';
+        if (oosCurrentJob) {
+          if (!confirm('⚠️ Setting this asset to Out of Service will auto-release it from job "' + oosCurrentJob + '".\n\nContinue?')) {
+            newStatusField.value = '';
+            return;
+          }
+        }
+        console.log('📊 Status: OUT OF SERVICE — job will be released if assigned');
+      }
+
       else {
         console.log('📊 Status: ' + status + ' — no conditional fields');
       }
@@ -17663,19 +17698,12 @@ function loadRecordData(id, tabOverride) {
     if (!targetField) return;
     
     var allCountries = bootstrap.dropDownData?.countries || [];
-    var userCountry = '';
-    
-    // Get user's country from profile
-    if (bootstrap.profile && bootstrap.profile.country && bootstrap.profile.country !== '*') {
-      userCountry = bootstrap.profile.country.split(',')[0].trim();
-    }
-    
-    // ✅ FIX 4: Also exclude the asset's Owner Country (can't transfer/lease to its own origin)
+    // Exclude only the asset's owner country and current placed country
+    // (do NOT exclude countries based on user access — the user can transfer to any country)
     var ownerCountry = (editing && editing.record) ? (editing.record['Owner Country'] || '') : '';
     var placedCountry = (editing && editing.record) ? (editing.record['Country'] || '') : '';
-    
-    // Filter out user's country, owner country, AND placed country
-    var excludeSet = new Set([userCountry, ownerCountry, placedCountry].filter(Boolean));
+
+    var excludeSet = new Set([ownerCountry, placedCountry].filter(Boolean));
     var availableCountries = allCountries.filter(function(c) {
       return !excludeSet.has(c);
     });
@@ -23478,10 +23506,11 @@ function deleteRigActivityEvent(eventDate) {
         <h3 class="text-lg font-semibold mb-4">Upload Files</h3>
         
         <div class="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center">
-          <input 
-            type="file" 
+          <input
+            type="file"
             id="fileInput"
             multiple
+            accept="image/*,.pdf"
             class="hidden"
             onchange="handleFileSelect(event)"
           />
@@ -24646,22 +24675,16 @@ function deleteClientFeedbackEntry(feedbackDate) {
       </div>
 
       <!-- Assignment Type Selector -->
-      <label class="block text-sm font-semibold text-slate-700 mb-2">Assignment Type <span class="text-red-500">*</span></label>
-      <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 mb-5" id="acmTypeGrid">
+      <label class="block text-sm font-semibold text-slate-700 mb-2">How is this equipment being used on this job? <span class="text-red-500">*</span></label>
+      <div class="grid grid-cols-3 gap-2 mb-5" id="acmTypeGrid">
         <button type="button" onclick="selectAssignType('Rental')" class="acm-type-btn" data-type="Rental">
           <span class="text-xl">💰</span><span class="text-sm font-semibold">Rental</span>
         </button>
-        <button type="button" onclick="selectAssignType('Transfer To')" class="acm-type-btn" data-type="Transfer To">
-          <span class="text-xl">🚛</span><span class="text-sm font-semibold">Transfer</span>
-        </button>
-        <button type="button" onclick="selectAssignType('Lease To')" class="acm-type-btn" data-type="Lease To">
-          <span class="text-xl">📄</span><span class="text-sm font-semibold">Lease To</span>
-        </button>
-        <button type="button" onclick="selectAssignType('Movement')" class="acm-type-btn" data-type="Movement">
-          <span class="text-xl">📦</span><span class="text-sm font-semibold">Movement</span>
-        </button>
         <button type="button" onclick="selectAssignType('Standby')" class="acm-type-btn" data-type="Standby">
           <span class="text-xl">⏸️</span><span class="text-sm font-semibold">Standby</span>
+        </button>
+        <button type="button" onclick="selectAssignType('Movement')" class="acm-type-btn" data-type="Movement">
+          <span class="text-xl">📦</span><span class="text-sm font-semibold">In Transit</span>
         </button>
       </div>
 
@@ -29864,20 +29887,11 @@ console.log('✅ Asset Transfer Approvals System (5-Star) - Loaded');
 
     // Reset type selection
     document.querySelectorAll('.acm-type-btn').forEach(function(b) { b.classList.remove('active'); });
-    document.getElementById('acmDynamicFields').innerHTML = '<div class="text-center text-slate-400 py-6 text-sm">Select an assignment type above</div>';
+    document.getElementById('acmDynamicFields').innerHTML = '<div class="text-center text-slate-400 py-6 text-sm">Select how this equipment is being used on this job</div>';
     document.getElementById('acmConfirmBtn').disabled = true;
 
-    // Determine available types based on cross-country
-    var isCrossCountry = _acmState.ownerCountry && _acmState.jobCountry && _acmState.ownerCountry !== _acmState.jobCountry;
-    document.querySelectorAll('.acm-type-btn').forEach(function(btn) {
-      var type = btn.getAttribute('data-type');
-      // Movement and Rental are intra-country only
-      if (isCrossCountry && (type === 'Movement' || type === 'Rental')) {
-        btn.style.display = 'none';
-      } else {
-        btn.style.display = '';
-      }
-    });
+    // All three remaining types (Rental, Standby, Movement) are always available
+    document.querySelectorAll('.acm-type-btn').forEach(function(btn) { btn.style.display = ''; });
 
     // Show modal
     var modal = document.getElementById('assignConditionModal');
@@ -30967,9 +30981,11 @@ console.log('✅ Asset Transfer Approvals System (5-Star) - Loaded');
     
     // ── LEASE TO: Country, Client, Rates, Currency, BNM ──
     if (isLeaseTo) {
+      var leaseToExclude = new Set([ownership, assetCountry].filter(Boolean));
+      var leaseToCountries = allCountries.filter(function(c) { return !leaseToExclude.has(c); });
       fields += '<div class="acc-sf-field"><label>Lease To Country <span class="req">*</span></label>';
       fields += '<select id="accSf_destCountry"><option value="">-- Select Country --</option>';
-      allCountries.forEach(function(c) { fields += '<option value="' + _esc(c) + '">' + _esc(c) + '</option>'; });
+      leaseToCountries.forEach(function(c) { fields += '<option value="' + _esc(c) + '">' + _esc(c) + '</option>'; });
       fields += '</select></div>';
       
       // Lease To Client — hidden for now (Amendment: reduce clutter for Lease To)
@@ -30994,14 +31010,22 @@ console.log('✅ Asset Transfer Approvals System (5-Star) - Loaded');
     
     // ── TRANSFER TO: Dest Country + Cascading Plant ──
     if (newStatus === 'Transfer To') {
+      var transferExclude = new Set([ownership, assetCountry].filter(Boolean));
+      var transferCountries = allCountries.filter(function(c) { return !transferExclude.has(c); });
       fields += '<div class="acc-sf-field"><label>Destination Country <span class="req">*</span></label>';
       fields += '<select id="accSf_destCountry"><option value="">-- Select Country --</option>';
-      allCountries.forEach(function(c) { fields += '<option value="' + _esc(c) + '">' + _esc(c) + '</option>'; });
+      transferCountries.forEach(function(c) { fields += '<option value="' + _esc(c) + '">' + _esc(c) + '</option>'; });
       fields += '</select></div>';
       
       fields += '<div class="acc-sf-field"><label>Destination Plant/Location</label>';
       fields += '<select id="accSf_destPlant"><option value="">-- Select Country First --</option></select></div>';
-      
+
+      fields += '<div class="acc-sf-field"><label>Transfer Cost</label>';
+      fields += '<input type="number" id="accSf_transferCost" step="0.01" min="0" placeholder="0.00"></div>';
+
+      fields += '<div class="acc-sf-field"><label>Cost Currency</label>';
+      fields += '<select id="accSf_transferCurrency">' + currencyOpts + '</select></div>';
+
       setTimeout(function() {
         var dcs = document.getElementById('accSf_destCountry');
         var dps = document.getElementById('accSf_destPlant');
@@ -31021,16 +31045,19 @@ console.log('✅ Asset Transfer Approvals System (5-Star) - Loaded');
       fields += '<input type="text" id="accSf_destCountry" value="' + _esc(ownership) + '" readonly style="background:#f0f0f0;cursor:not-allowed"></div>';
     }
     
-    // ── MOVEMENT: Destination Plant (same country only) + Cost ──
+    // ── MOVEMENT: Destination Plant (same country only) + Cost + Currency ──
     if (isMovement) {
       var movPlants = (bootstrap.dropDownData && bootstrap.dropDownData.plantsByCountry && bootstrap.dropDownData.plantsByCountry[assetCountry]) ? bootstrap.dropDownData.plantsByCountry[assetCountry] : [];
       fields += '<div class="acc-sf-field"><label>Destination Plant <span class="req">*</span> (within ' + _esc(assetCountry) + ')</label>';
       fields += '<select id="accSf_movementDestPlant"><option value="">-- Select Plant --</option>';
       movPlants.forEach(function(p) { fields += '<option value="' + _esc(p) + '">' + _esc(p) + '</option>'; });
       fields += '</select></div>';
-      
+
       fields += '<div class="acc-sf-field"><label>Movement Cost</label>';
       fields += '<input type="number" id="accSf_movementCost" step="0.01" min="0" placeholder="0.00"></div>';
+
+      fields += '<div class="acc-sf-field"><label>Cost Currency</label>';
+      fields += '<select id="accSf_movementCurrency">' + currencyOpts + '</select></div>';
     }
     
     // ── STANDBY: Sub-type (Chargeable / Non-chargeable) ──
@@ -31115,11 +31142,13 @@ console.log('✅ Asset Transfer Approvals System (5-Star) - Loaded');
       fields += '</select></div>';
     }
     
-    // ── REPAIR / REFURBISH: Cost ──
+    // ── REPAIR / REFURBISH: Cost + Currency ──
     if (needsRepairCost) {
       fields += '<div class="acc-sf-field">';
       fields += '<label>Repair/Refurbish Cost' + (isRefurbish ? ' <span class="req">*</span>' : '') + '</label>';
       fields += '<input type="number" id="accSf_repairCost" step="0.01" min="0" placeholder="0.00"></div>';
+      fields += '<div class="acc-sf-field"><label>Cost Currency</label>';
+      fields += '<select id="accSf_repairCurrency">' + currencyOpts + '</select></div>';
     }
     
     // ── Remarks (all statuses) ──
@@ -31334,7 +31363,11 @@ console.log('✅ Asset Transfer Approvals System (5-Star) - Loaded');
   window._accParseFlexDate = function(val) {
     if (!val) return null;
     var d = new Date(val);
-    if (!isNaN(d.getTime())) return d;
+    if (!isNaN(d.getTime())) {
+      // Reject implausible years (e.g. "99" parses as year 99 AD in JS)
+      if (d.getFullYear() < 1900 || d.getFullYear() > 2100) return null;
+      return d;
+    }
     // DD-MMM-YYYY (e.g. 15-Jan-2025)
     var m = val.match(/^(\d{1,2})[-\/\s](\w{3,})[-\/\s](\d{4})$/);
     if (m) {
