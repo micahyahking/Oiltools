@@ -14063,54 +14063,63 @@ function assignEquipmentToJob(jobNumber, client, rigName, country) {
     showToast('❌ No equipment selected', 'error');
     return;
   }
-  
-  // ✅ FIX (Issue 3): Open Assignment Condition Modal instead of direct assign
+
   closeJobSelectorModal();
-  
-  // Get asset details from the current editing record
+
+  // Use existing asset record data directly — all details are already set in the Asset Tracker
   var record = (window.editing && window.editing.record) || {};
-  var jobCountry = country || record['Country'] || record['Owner Country'] || '';
-  
-  openAssignConditionModal({
-    serialNo: equipment.serialNo,
-    recordId: equipment.recordId,
-    jobNumber: jobNumber,
-    client: client,
-    rigName: rigName,
-    jobCountry: jobCountry,
-    category: record['Asset Category'] || '',
-    model: record['Model'] || '',
-    spec: record['Size/ Spec.'] || '',
-    ownerCountry: record['Owner Country'] || record['Country'] || '',
-    dailyRate: parseFloat(record['Daily Rental Rate (USD)']) || parseFloat(record['_dailyRate']) || 0,
-    monthlyRate: parseFloat(record['Monthly Rental Rate']) || 0,
-    // ✅ FIX 2: Pass current/new status so modal auto-selects the type
-    currentStatus: record['_newStatus'] || record['Asset Status'] || '',
-    callback: function(result) {
-      // Update local record with assignment fields
-      if (window.editing && editing.record) {
-        editing.record['Current Job'] = jobNumber;
-        editing.record['Current Job Number'] = jobNumber;
-        editing.record['Current Rig'] = rigName;
-        editing.record['Lease Active'] = 'yes';
-        editing.record['Asset Status'] = result.assignmentType || 'Rental';
-      }
-      
-      // Refresh the form UI
-      if (typeof buildForm === 'function' && window.editing && editing.record) {
-        buildForm(editing.record);
-      }
-      
-      // Ask "Add more?"
-      setTimeout(function() {
-        if (confirm('✅ Equipment assigned successfully!\n\nDo you want to assign more equipment to this job?')) {
-          openEquipmentPickerForJob(jobNumber, client, rigName);
-        } else {
-          if (typeof loadRecords === 'function') loadRecords();
+
+  var assignmentType = record['_newStatus'] || record['Asset Status'] || 'Rental';
+  var validTypes = ['Rental', 'Standby', 'Movement', 'Transfer To', 'Lease To', 'In Transit'];
+  if (!validTypes.includes(assignmentType)) assignmentType = 'Rental';
+
+  var terms = {
+    assignmentType:  assignmentType,
+    dailyRate:       parseFloat(record['Daily Rental Rate (USD)']) || parseFloat(record['_dailyRate']) || 0,
+    monthlyRate:     parseFloat(record['Monthly Rental Rate']) || 0,
+    leaseStartDate:  record['Lease Start Date'] || new Date().toISOString().split('T')[0],
+    leaseEndDate:    record['Lease End Date'] || '',
+    remarks:         record['Remarks'] || ''
+  };
+
+  showToast('⏳ Assigning ' + equipment.serialNo + ' to ' + jobNumber + '...', 'info');
+
+  google.script.run
+    .withSuccessHandler(function(result) {
+      if (result.success) {
+        showToast('✅ ' + equipment.serialNo + ' assigned as ' + assignmentType + ' to ' + jobNumber, 'success');
+
+        // Update local record so the form reflects the new assignment immediately
+        if (window.editing && editing.record) {
+          editing.record['Current Job']        = jobNumber;
+          editing.record['Current Job Number'] = jobNumber;
+          editing.record['Current Rig']        = rigName;
+          editing.record['Lease Active']       = 'yes';
+          editing.record['Asset Status']       = result.assignmentType || assignmentType;
         }
-      }, 300);
-    }
-  });
+
+        if (typeof buildForm === 'function' && window.editing && editing.record) {
+          buildForm(editing.record);
+        }
+
+        setTimeout(function() {
+          if (confirm('Equipment assigned!\n\nAssign more equipment to ' + jobNumber + '?')) {
+            openEquipmentPickerForJob(jobNumber, client, rigName);
+          } else {
+            if (typeof loadRecords === 'function') loadRecords();
+          }
+        }, 300);
+      } else {
+        showToast('❌ ' + (result.message || 'Assignment failed'), 'error');
+      }
+    })
+    .withFailureHandler(function(err) {
+      showToast('❌ Error: ' + (err.message || err), 'error');
+    })
+    .assignEquipmentToFieldOpsJob(
+      equipment.serialNo, equipment.recordId,
+      jobNumber, client, rigName, terms
+    );
 }
 
 /**
@@ -24640,68 +24649,7 @@ function deleteClientFeedbackEntry(feedbackDate) {
   }
 </style>
 
-<!-- ====================================================================== -->
-<!-- ASSIGNMENT CONDITION MODAL (SAP PM / SLB InTouch Standard) -->
-<!-- Appears when assigning equipment to a job - user picks assignment type -->
-<!-- ====================================================================== -->
-<div id="assignConditionModal" class="fixed inset-0 bg-black bg-opacity-60 hidden items-center justify-center p-4" style="z-index:10003;backdrop-filter:blur(4px);">
-  <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col animate-slide-in">
-    <!-- Header -->
-    <div class="bg-gradient-to-r from-violet-600 to-indigo-700 text-white px-6 py-5 rounded-t-2xl flex-shrink-0">
-      <div class="flex items-center justify-between">
-        <div class="flex items-center gap-3">
-          <div class="w-12 h-12 bg-white bg-opacity-20 rounded-xl flex items-center justify-center"><span class="text-2xl">📝</span></div>
-          <div>
-            <h2 class="text-xl font-bold tracking-tight">ASSIGNMENT CONDITION</h2>
-            <p class="text-violet-100 text-sm mt-0.5" id="acmSubtitle">Define terms for equipment assignment</p>
-          </div>
-        </div>
-        <button onclick="closeAssignConditionModal()" class="w-9 h-9 rounded-full hover:bg-white hover:bg-opacity-20 flex items-center justify-center text-xl">✕</button>
-      </div>
-    </div>
-    <!-- Body -->
-    <div class="flex-1 overflow-y-auto px-6 py-5">
-      <!-- Equipment Info Bar -->
-      <div class="bg-slate-50 border border-slate-200 rounded-lg p-4 mb-5 flex items-center gap-4">
-        <div class="w-10 h-10 rounded-lg bg-blue-100 flex items-center justify-center font-bold text-blue-700 text-sm" id="acmEquipIcon">CE</div>
-        <div class="flex-1 min-w-0">
-          <div class="font-bold text-slate-900" id="acmEquipSerial">-</div>
-          <div class="text-sm text-slate-500 truncate" id="acmEquipDesc">-</div>
-        </div>
-        <div class="text-right">
-          <div class="text-xs text-slate-500">Assigning to</div>
-          <div class="font-semibold text-blue-700" id="acmJobNum">-</div>
-        </div>
-      </div>
-
-      <!-- Assignment Type Selector -->
-      <label class="block text-sm font-semibold text-slate-700 mb-2">How is this equipment being used on this job? <span class="text-red-500">*</span></label>
-      <div class="grid grid-cols-3 gap-2 mb-5" id="acmTypeGrid">
-        <button type="button" onclick="selectAssignType('Rental')" class="acm-type-btn" data-type="Rental">
-          <span class="text-xl">💰</span><span class="text-sm font-semibold">Rental</span>
-        </button>
-        <button type="button" onclick="selectAssignType('Standby')" class="acm-type-btn" data-type="Standby">
-          <span class="text-xl">⏸️</span><span class="text-sm font-semibold">Standby</span>
-        </button>
-        <button type="button" onclick="selectAssignType('Movement')" class="acm-type-btn" data-type="Movement">
-          <span class="text-xl">📦</span><span class="text-sm font-semibold">In Transit</span>
-        </button>
-      </div>
-
-      <!-- Dynamic Fields Container -->
-      <div id="acmDynamicFields" class="space-y-4">
-        <div class="text-center text-slate-400 py-6 text-sm">Select an assignment type above</div>
-      </div>
-    </div>
-    <!-- Footer -->
-    <div class="border-t border-slate-200 px-6 py-4 bg-slate-50 rounded-b-2xl flex items-center justify-between flex-shrink-0">
-      <button onclick="closeAssignConditionModal()" class="px-5 py-2.5 bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold rounded-lg transition">Cancel</button>
-      <button id="acmConfirmBtn" onclick="confirmAssignCondition()" disabled class="px-6 py-2.5 bg-gradient-to-r from-violet-600 to-indigo-700 hover:from-violet-700 hover:to-indigo-800 text-white font-bold rounded-lg transition shadow-lg disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2">
-        <span>✅</span><span>Confirm Assignment</span>
-      </button>
-    </div>
-  </div>
-</div>
+<!-- Assignment Condition Modal removed — assignment type and terms are read directly from the Asset Tracker record -->
 
 <!-- ====================================================================== -->
 <!-- EQUIPMENT BROWSER MODAL (Issue 2 - Browse Available Assets) -->
@@ -30225,17 +30173,15 @@ console.log('✅ Asset Transfer Approvals System (5-Star) - Loaded');
 
     if (selectedArr.length === 0) return;
 
-    // Process one at a time through the Assignment Condition Modal
+    // Process sequentially using existing equipment data — no per-item modal needed
     _processAssignQueue(selectedArr, 0);
   };
 
   function _processAssignQueue(queue, idx) {
     if (idx >= queue.length) {
       closeEquipBrowser();
-      showToast('✅ All ' + queue.length + ' equipment assigned to ' + _ebState.jobNumber, 'success');
-      // Refresh records  
+      showToast('✅ ' + queue.length + ' equipment assigned to ' + _ebState.jobNumber, 'success');
       if (typeof loadRecords === 'function') loadRecords();
-      // Refresh Equipment Cart if open
       if (typeof refreshEquipmentStatus === 'function') {
         setTimeout(refreshEquipmentStatus, 500);
       }
@@ -30243,45 +30189,40 @@ console.log('✅ Asset Transfer Approvals System (5-Star) - Loaded');
     }
 
     var item = queue[idx];
-    closeEquipBrowser(); // Temporarily close browser
+    var validTypes = ['Rental', 'Standby', 'Movement', 'Transfer To', 'Lease To', 'In Transit'];
+    var assignmentType = item.currentStatus || item.assetStatus || 'Rental';
+    if (!validTypes.includes(assignmentType)) assignmentType = 'Rental';
 
-    openAssignConditionModal({
-      serialNo: item.serialNo,
-      recordId: item.inventoryId || item.serialNo,
-      jobNumber: _ebState.jobNumber,
-      client: _ebState.client,
-      rigName: _ebState.rigName,
-      jobCountry: _ebState.jobCountry,
-      category: item.category,
-      model: item.model,
-      spec: item.spec,
-      ownerCountry: item.ownerCountry,
-      dailyRate: item.dailyRate,
-      monthlyRate: item.monthlyRate,
-      callback: function() {
-        // Process next item
-        if (idx + 1 < queue.length) {
-          // Reopen browser for next selection
-          setTimeout(function() {
-            openAssignConditionModal({
-              serialNo: queue[idx + 1].serialNo,
-              recordId: queue[idx + 1].inventoryId || queue[idx + 1].serialNo,
-              jobNumber: _ebState.jobNumber,
-              client: _ebState.client,
-              rigName: _ebState.rigName,
-              jobCountry: _ebState.jobCountry,
-              category: queue[idx + 1].category,
-              model: queue[idx + 1].model,
-              spec: queue[idx + 1].spec,
-              ownerCountry: queue[idx + 1].ownerCountry,
-              dailyRate: queue[idx + 1].dailyRate,
-              monthlyRate: queue[idx + 1].monthlyRate,
-              callback: function(res) { _processAssignQueue(queue, idx + 2); }
-            });
-          }, 400);
+    var terms = {
+      assignmentType: assignmentType,
+      dailyRate:      item.dailyRate || 0,
+      monthlyRate:    item.monthlyRate || 0,
+      leaseStartDate: new Date().toISOString().split('T')[0],
+      leaseEndDate:   '',
+      remarks:        ''
+    };
+
+    showToast('⏳ (' + (idx + 1) + '/' + queue.length + ') Assigning ' + item.serialNo + '...', 'info');
+
+    google.script.run
+      .withSuccessHandler(function(result) {
+        if (!result.success) {
+          showToast('⚠️ ' + item.serialNo + ': ' + (result.message || 'Failed'), 'warning');
         }
-      }
-    });
+        _processAssignQueue(queue, idx + 1);
+      })
+      .withFailureHandler(function() {
+        showToast('⚠️ Error assigning ' + item.serialNo, 'warning');
+        _processAssignQueue(queue, idx + 1);
+      })
+      .assignEquipmentToFieldOpsJob(
+        item.serialNo,
+        item.inventoryId || item.serialNo,
+        _ebState.jobNumber,
+        _ebState.client,
+        _ebState.rigName,
+        terms
+      );
   }
 
   window.closeEquipBrowser = function() {
