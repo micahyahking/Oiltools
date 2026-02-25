@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    
+    .container {
+      background: white;
+      border-radius: 20px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+      max-width: 600px;
+      width: 100%;
+      padding: 40px;
+    }
+    
+    .header {
+      text-align: center;
+      margin-bottom: 30px;
+    }
+    
+    .header h1 {
+      font-size: 28px;
+      color: #2d3748;
+      margin-bottom: 10px;
+    }
+    
+    .header .subtitle {
+      color: #718096;
+      font-size: 14px;
+    }
+    
+    .status-badge {
+      display: inline-block;
+      padding: 8px 20px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+      margin-top: 15px;
+    }
+    
+    .status-pending {
+      background: #fef3c7;
+      color: #92400e;
+    }
+    
+    .status-approved {
+      background: #d1fae5;
+      color: #065f46;
+    }
+    
+    .status-rejected {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+    
+    .job-info {
+      background: #f7fafc;
+      padding: 20px;
+      border-radius: 12px;
+      margin-bottom: 25px;
+    }
+    
+    .info-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 10px 0;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    
+    .info-row:last-child {
+      border-bottom: none;
+    }
+    
+    .info-label {
+      font-weight: 600;
+      color: #4a5568;
+      font-size: 13px;
+    }
+    
+    .info-value {
+      color: #2d3748;
+      font-size: 13px;
+      text-align: right;
+    }
+    
+    .form-group {
+      margin-bottom: 20px;
+    }
+    
+    .form-label {
+      display: block;
+      font-weight: 600;
+      color: #4a5568;
+      margin-bottom: 8px;
+      font-size: 14px;
+    }
+    
+    .form-control {
+      width: 100%;
+      padding: 12px;
+      border: 2px solid #e2e8f0;
+      border-radius: 8px;
+      font-size: 14px;
+      font-family: inherit;
+      transition: all 0.3s;
+    }
+    
+    .form-control:focus {
+      outline: none;
+      border-color: #667eea;
+      box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+    }
+    
+    textarea.form-control {
+      resize: vertical;
+      min-height: 100px;
+    }
+    
+    .button-group {
+      display: flex;
+      gap: 15px;
+      margin-top: 25px;
+    }
+    
+    .btn {
+      flex: 1;
+      padding: 14px;
+      border: none;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    
+    .btn-approve {
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      color: white;
+    }
+    
+    .btn-approve:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 20px rgba(16, 185, 129, 0.3);
+    }
+    
+    .btn-reject {
+      background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+      color: white;
+    }
+    
+    .btn-reject:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 20px rgba(239, 68, 68, 0.3);
+    }
+    
+    .spinner {
+      display: inline-block;
+      width: 18px;
+      height: 18px;
+      border: 3px solid rgba(255,255,255,0.3);
+      border-top-color: white;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    
+    .result-message {
+      margin-top: 20px;
+      padding: 15px;
+      border-radius: 10px;
+      display: none;
+      animation: slideIn 0.3s ease-out;
+    }
+    
+    @keyframes slideIn {
+      from {
+        opacity: 0;
+        transform: translateY(-10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    
+    .result-success {
+      background: #d1fae5;
+      color: #065f46;
+      border: 2px solid #10b981;
+    }
+    
+    .result-error {
+      background: #fee2e2;
+      color: #991b1b;
+      border: 2px solid #ef4444;
+    }
+    
+    .equipment-list {
+      background: white;
+      padding: 15px;
+      border-radius: 8px;
+      margin-top: 10px;
+    }
+    
+    .equipment-item {
+      padding: 10px;
+      background: #f7fafc;
+      border-radius: 6px;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    
+    .equipment-item:last-child {
+      margin-bottom: 0;
+    }
+    
+    .equipment-serial {
+      font-weight: 600;
+      color: #2d3748;
+    }
+    
+    .equipment-desc {
+      color: #718096;
+      font-size: 12px;
+    }
+    
+    .equipment-rate {
+      color: #667eea;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>🔐 Equipment Approval Request</h1>
+      <p class="subtitle">Cross-Country Equipment Transfer</p>
+      <span class="status-badge status-pending" id="statusBadge">⏳ Pending Approval</span>
+    </div>
+    
+    <div class="job-info" id="jobInfo">
+      <div class="info-row">
+        <span class="info-label">Job Number:</span>
+        <span class="info-value" id="jobNumber">Loading...</span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">Client:</span>
+        <span class="info-value" id="client">Loading...</span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">Rig Name:</span>
+        <span class="info-value" id="rigName">Loading...</span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">From Country:</span>
+        <span class="info-value" id="fromCountry">Loading...</span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">To Country:</span>
+        <span class="info-value" id="toCountry">Loading...</span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">Start Date:</span>
+        <span class="info-value" id="startDate">Loading...</span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">End Date:</span>
+        <span class="info-value" id="endDate">Loading...</span>
+      </div>
+    </div>
+    
+    <div class="job-info">
+      <div class="info-label" style="margin-bottom: 10px;">📦 Equipment Requested:</div>
+      <div class="equipment-list" id="equipmentList">
+        <p style="color: #718096; text-align: center;">Loading equipment...</p>
+      </div>
+    </div>
+    
+    <form id="approvalForm">
+      <div class="form-group">
+        <label class="form-label" for="comments">Comments / Notes:</label>
+        <textarea 
+          class="form-control" 
+          id="comments" 
+          placeholder="Enter any additional comments or conditions..."
+          rows="4"
+        ></textarea>
+      </div>
+      
+      <div class="button-group">
+        <button type="button" class="btn btn-approve" id="approveBtn" onclick="handleApproval('approved')">
+          <span>✅</span>
+          <span>Approve Transfer</span>
+        </button>
+        <button type="button" class="btn btn-reject" id="rejectBtn" onclick="handleApproval('rejected')">
+          <span>❌</span>
+          <span>Reject Transfer</span>
+        </button>
+      </div>
+      
+      <div class="result-message" id="resultMessage"></div>
+    </form>
+  </div>
+
+  <script>
+    // Get URL parameters
+    const urlParams = new URLSearchParams(window.location.search);
+    const requestId = urlParams.get('requestId');
+    const action = urlParams.get('action');
+    const token = urlParams.get('token');
+    
+    // Load request details on page load
+    window.addEventListener('DOMContentLoaded', function() {
+      if (!requestId) {
+        showError('Invalid request: No request ID provided');
+        return;
+      }
+      
+      // If action is already specified in URL (from email link), auto-process
+      if (action && token) {
+        handleDirectAction(action, token);
+      } else {
+        loadRequestDetails();
+      }
+    });
+    
+    function loadRequestDetails() {
+      google.script.run
+        .withSuccessHandler(displayRequestDetails)
+        .withFailureHandler(function(error) {
+          showError('Failed to load request: ' + error.message);
+        })
+        .getApprovalRequestDetails(requestId);
+    }
+    
+    function displayRequestDetails(request) {
+      if (!request || request.status !== 'Pending') {
+        const statusBadge = document.getElementById('statusBadge');
+        if (request.status === 'Approved') {
+          statusBadge.textContent = '✅ Already Approved';
+          statusBadge.className = 'status-badge status-approved';
+        } else if (request.status === 'Rejected') {
+          statusBadge.textContent = '❌ Already Rejected';
+          statusBadge.className = 'status-badge status-rejected';
+        } else {
+          showError('Request not found or expired');
+          return;
+        }
+        
+        // Disable buttons
+        document.getElementById('approveBtn').disabled = true;
+        document.getElementById('rejectBtn').disabled = true;
+        document.getElementById('comments').disabled = true;
+      }
+      
+      // Populate job info
+      document.getElementById('jobNumber').textContent = request.jobNumber || 'N/A';
+      document.getElementById('client').textContent = request.client || 'N/A';
+      document.getElementById('rigName').textContent = request.rigName || 'N/A';
+      document.getElementById('fromCountry').textContent = request.ownerCountry || 'N/A';
+      document.getElementById('toCountry').textContent = request.requestingCountry || 'N/A';
+      document.getElementById('startDate').textContent = request.startDate || 'TBD';
+      document.getElementById('endDate').textContent = request.endDate || 'TBD';
+      
+      // Populate equipment list
+      const equipmentList = document.getElementById('equipmentList');
+      if (request.equipment && request.equipment.length > 0) {
+        equipmentList.innerHTML = request.equipment.map(eq => `
+          <div class="equipment-item">
+            <div>
+              <div class="equipment-serial">${eq.serialNo}</div>
+              <div class="equipment-desc">${eq.description}</div>
+            </div>
+            <div class="equipment-rate">$${eq.dailyRate.toLocaleString()}/day</div>
+          </div>
+        `).join('');
+      } else {
+        equipmentList.innerHTML = '<p style="color: #718096; text-align: center;">No equipment details available</p>';
+      }
+    }
+    
+    function handleDirectAction(action, token) {
+      // Disable buttons immediately
+      document.getElementById('approveBtn').disabled = true;
+      document.getElementById('rejectBtn').disabled = true;
+      
+      const statusBadge = document.getElementById('statusBadge');
+      statusBadge.textContent = '⏳ Processing...';
+      
+      google.script.run
+        .withSuccessHandler(function(result) {
+          if (result.success) {
+            showSuccess(result.message);
+            statusBadge.textContent = action === 'approved' ? '✅ Approved' : '❌ Rejected';
+            statusBadge.className = 'status-badge ' + (action === 'approved' ? 'status-approved' : 'status-rejected');
+          } else {
+            showError(result.error || 'Action failed');
+          }
+        })
+        .withFailureHandler(function(error) {
+          showError('System error: ' + error.message);
+        })
+        .processApprovalAction(requestId, action, '', token);
+    }
+    
+    function handleApproval(action) {
+      const comments = document.getElementById('comments').value;
+      const approveBtn = document.getElementById('approveBtn');
+      const rejectBtn = document.getElementById('rejectBtn');
+      
+      // Disable buttons
+      approveBtn.disabled = true;
+      rejectBtn.disabled = true;
+      
+      // Show loading spinner
+      const activeBtn = action === 'approved' ? approveBtn : rejectBtn;
+      const originalContent = activeBtn.innerHTML;
+      activeBtn.innerHTML = '<div class="spinner"></div><span>Processing...</span>';
+      
+      google.script.run
+        .withSuccessHandler(function(result) {
+          if (result.success) {
+            showSuccess(result.message);
+            document.getElementById('statusBadge').textContent = action === 'approved' ? '✅ Approved' : '❌ Rejected';
+            document.getElementById('statusBadge').className = 'status-badge ' + (action === 'approved' ? 'status-approved' : 'status-rejected');
+            document.getElementById('comments').disabled = true;
+          } else {
+            showError(result.error || 'Action failed');
+            approveBtn.disabled = false;
+            rejectBtn.disabled = false;
+            activeBtn.innerHTML = originalContent;
+          }
+        })
+        .withFailureHandler(function(error) {
+          showError('System error: ' + error.message);
+          approveBtn.disabled = false;
+          rejectBtn.disabled = false;
+          activeBtn.innerHTML = originalContent;
+        })
+        .processApprovalAction(requestId, action, comments, null);
+    }
+    
+    function showSuccess(message) {
+      const resultDiv = document.getElementById('resultMessage');
+      resultDiv.className = 'result-message result-success';
+      resultDiv.innerHTML = '<strong>✅ Success!</strong><br>' + message;
+      resultDiv.style.display = 'block';
+    }
+    
+    function showError(message) {
+      const resultDiv = document.getElementById('resultMessage');
+      resultDiv.className = 'result-message result-error';
+      resultDiv.innerHTML = '<strong>❌ Error!</strong><br>' + message;
+      resultDiv.style.display = 'block';
+    }
+  </script>
+</body>
+</html>

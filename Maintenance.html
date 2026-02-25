@@ -1,0 +1,1247 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Maintenance Management | Operations Excellence</title>
+  
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Rajdhani', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      color: #e2e8f0;
+      min-height: 100vh;
+      padding: 0;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    /* Header */
+    .header {
+      background: linear-gradient(135deg, #1e40af 0%, #3b82f6 100%);
+      padding: 16px 20px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+    }
+
+    .header-content {
+      max-width: 1400px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .header-title {
+      font-size: 24px;
+      font-weight: 700;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      padding: 10px 20px;
+      border-radius: 8px;
+      border: none;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(16, 185, 129, 0.4);
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.1);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    /* Main Container */
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    /* Tab Navigation */
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 24px;
+      overflow-x: auto;
+      padding-bottom: 8px;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .tab {
+      padding: 12px 24px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 8px;
+      color: #94a3b8;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      white-space: nowrap;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .tab.active {
+      background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+      color: #ffffff;
+      border-color: #3b82f6;
+    }
+
+    .tab:hover:not(.active) {
+      background: rgba(255, 255, 255, 0.1);
+      color: #e2e8f0;
+    }
+
+    /* Content Panels */
+    .tab-content {
+      display: none;
+    }
+
+    .tab-content.active {
+      display: block;
+      animation: fadeIn 0.3s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Stats Cards */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 20px;
+      margin-bottom: 30px;
+    }
+
+    .stat-card {
+      background: linear-gradient(135deg, rgba(30, 64, 175, 0.1) 0%, rgba(59, 130, 246, 0.1) 100%);
+      border: 1px solid rgba(59, 130, 246, 0.2);
+      border-radius: 12px;
+      padding: 20px;
+      transition: all 0.3s ease;
+    }
+
+    .stat-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 12px 30px rgba(59, 130, 246, 0.2);
+      border-color: rgba(59, 130, 246, 0.4);
+    }
+
+    .stat-label {
+      font-size: 13px;
+      color: #94a3b8;
+      margin-bottom: 8px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .stat-value {
+      font-size: 32px;
+      font-weight: 700;
+      color: #ffffff;
+      line-height: 1.2;
+    }
+
+    .stat-icon {
+      font-size: 40px;
+      opacity: 0.3;
+      float: right;
+    }
+
+    /* Calendar View */
+    .calendar-container {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      padding: 24px;
+      margin-bottom: 30px;
+    }
+
+    .calendar-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    .calendar-title {
+      font-size: 20px;
+      font-weight: 600;
+      color: #ffffff;
+    }
+
+    .calendar-nav {
+      display: flex;
+      gap: 8px;
+    }
+
+    /* Work Orders List */
+    .work-orders-list {
+      display: grid;
+      gap: 16px;
+    }
+
+    .work-order-card {
+      background: linear-gradient(135deg, rgba(30, 41, 59, 0.6) 0%, rgba(51, 65, 85, 0.6) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      padding: 20px;
+      transition: all 0.3s ease;
+      cursor: pointer;
+    }
+
+    .work-order-card:hover {
+      transform: translateX(4px);
+      border-color: rgba(59, 130, 246, 0.5);
+      box-shadow: 0 8px 30px rgba(59, 130, 246, 0.2);
+    }
+
+    .work-order-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 16px;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .work-order-id {
+      font-size: 18px;
+      font-weight: 700;
+      color: #3b82f6;
+    }
+
+    .status-badge {
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .status-scheduled {
+      background: rgba(59, 130, 246, 0.2);
+      color: #60a5fa;
+      border: 1px solid rgba(59, 130, 246, 0.3);
+    }
+
+    .status-in-progress {
+      background: rgba(251, 191, 36, 0.2);
+      color: #fbbf24;
+      border: 1px solid rgba(251, 191, 36, 0.3);
+    }
+
+    .status-completed {
+      background: rgba(16, 185, 129, 0.2);
+      color: #10b981;
+      border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+
+    .status-overdue {
+      background: rgba(239, 68, 68, 0.2);
+      color: #ef4444;
+      border: 1px solid rgba(239, 68, 68, 0.3);
+    }
+
+    .priority-badge {
+      padding: 4px 10px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+
+    .priority-critical {
+      background: #dc2626;
+      color: #ffffff;
+    }
+
+    .priority-high {
+      background: #f59e0b;
+      color: #ffffff;
+    }
+
+    .priority-medium {
+      background: #3b82f6;
+      color: #ffffff;
+    }
+
+    .priority-low {
+      background: #64748b;
+      color: #ffffff;
+    }
+
+    .work-order-details {
+      display: grid;
+      gap: 12px;
+    }
+
+    .detail-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      font-size: 14px;
+    }
+
+    .detail-icon {
+      color: #3b82f6;
+      font-size: 16px;
+      min-width: 20px;
+    }
+
+    .detail-label {
+      color: #94a3b8;
+      min-width: 120px;
+    }
+
+    .detail-value {
+      color: #e2e8f0;
+      font-weight: 500;
+      flex: 1;
+    }
+
+    /* Form Styles */
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .form-group.full-width {
+      grid-column: 1 / -1;
+    }
+
+    label {
+      font-size: 13px;
+      font-weight: 600;
+      color: #94a3b8;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    input, select, textarea {
+      padding: 12px 16px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 8px;
+      color: #e2e8f0;
+      font-size: 14px;
+      font-family: inherit;
+      transition: all 0.3s ease;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: #3b82f6;
+      background: rgba(59, 130, 246, 0.1);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+    }
+
+    textarea {
+      min-height: 100px;
+      resize: vertical;
+    }
+
+    /* Mobile Photo Capture */
+    .photo-capture {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .photo-item {
+      position: relative;
+      aspect-ratio: 1;
+      border-radius: 8px;
+      overflow: hidden;
+      background: rgba(255, 255, 255, 0.05);
+      border: 2px dashed rgba(255, 255, 255, 0.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    .photo-item:hover {
+      border-color: #3b82f6;
+      background: rgba(59, 130, 246, 0.1);
+    }
+
+    .photo-item img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .photo-add {
+      font-size: 40px;
+      color: #64748b;
+    }
+
+    /* Modal */
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.8);
+      z-index: 10000;
+      padding: 20px;
+      overflow-y: auto;
+      animation: fadeIn 0.3s ease;
+    }
+
+    .modal.active {
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+    }
+
+    .modal-content {
+      background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+      border-radius: 16px;
+      padding: 30px;
+      max-width: 900px;
+      width: 100%;
+      margin: 40px auto;
+      position: relative;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 30px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .modal-title {
+      font-size: 24px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .modal-close {
+      background: rgba(239, 68, 68, 0.2);
+      border: 1px solid rgba(239, 68, 68, 0.3);
+      color: #ef4444;
+      width: 40px;
+      height: 40px;
+      border-radius: 8px;
+      font-size: 24px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.3s ease;
+    }
+
+    .modal-close:hover {
+      background: rgba(239, 68, 68, 0.3);
+      transform: rotate(90deg);
+    }
+
+    /* Loading State */
+    .loading {
+      text-align: center;
+      padding: 40px;
+      color: #64748b;
+    }
+
+    .spinner {
+      border: 3px solid rgba(59, 130, 246, 0.1);
+      border-top-color: #3b82f6;
+      border-radius: 50%;
+      width: 40px;
+      height: 40px;
+      animation: spin 0.8s linear infinite;
+      margin: 0 auto 16px;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Empty State */
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+      color: #64748b;
+    }
+
+    .empty-icon {
+      font-size: 80px;
+      margin-bottom: 20px;
+      opacity: 0.3;
+    }
+
+    .empty-title {
+      font-size: 20px;
+      font-weight: 600;
+      color: #94a3b8;
+      margin-bottom: 12px;
+    }
+
+    .empty-message {
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    /* Responsive Design */
+    @media (max-width: 768px) {
+      .header-title {
+        font-size: 18px;
+      }
+
+      .btn {
+        padding: 8px 16px;
+        font-size: 13px;
+      }
+
+      .stats-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .stat-value {
+        font-size: 24px;
+      }
+
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .modal-content {
+        padding: 20px;
+        margin: 20px auto;
+      }
+
+      .tab {
+        padding: 10px 16px;
+        font-size: 13px;
+      }
+    }
+
+    /* Touch Targets for Mobile */
+    @media (hover: none) {
+      .btn, .tab, .work-order-card, .photo-item {
+        min-height: 44px;
+        min-width: 44px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Header -->
+  <div class="header">
+    <div class="header-content">
+      <div class="header-title">
+        <span>🔧</span>
+        Maintenance Management
+      </div>
+      <div class="header-actions">
+        <button class="btn btn-primary" onclick="openNewWorkOrder()">
+          <span>➕</span>
+          New Work Order
+        </button>
+        <button class="btn btn-secondary" onclick="showScheduler()">
+          <span>📅</span>
+          Scheduler
+        </button>
+        <button class="btn btn-secondary" onclick="closeMaintenanceModal()">
+          <span>✕</span>
+          Close
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Container -->
+  <div class="container">
+    <!-- Tabs -->
+    <div class="tabs">
+      <div class="tab active" data-tab="dashboard" onclick="switchTab('dashboard')">
+        <span>📊</span>
+        Dashboard
+      </div>
+      <div class="tab" data-tab="work-orders" onclick="switchTab('work-orders')">
+        <span>📋</span>
+        Work Orders
+      </div>
+      <div class="tab" data-tab="calendar" onclick="switchTab('calendar')">
+        <span>📅</span>
+        Calendar
+      </div>
+      <div class="tab" data-tab="parts" onclick="switchTab('parts')">
+        <span>🔩</span>
+        Parts
+      </div>
+      <div class="tab" data-tab="history" onclick="switchTab('history')">
+        <span>📜</span>
+        History
+      </div>
+    </div>
+
+    <!-- Dashboard Tab -->
+    <div id="dashboard" class="tab-content active">
+      <div class="stats-grid" id="statsGrid">
+        <!-- Stats will be loaded here -->
+      </div>
+      
+      <h3 style="font-size: 20px; font-weight: 600; margin-bottom: 16px; color: #ffffff;">
+        📌 Upcoming Maintenance
+      </h3>
+      <div id="upcomingMaintenance" class="work-orders-list">
+        <!-- Upcoming maintenance will be loaded here -->
+      </div>
+    </div>
+
+    <!-- Work Orders Tab -->
+    <div id="work-orders" class="tab-content">
+      <div style="margin-bottom: 24px;">
+        <input 
+          type="search" 
+          placeholder="🔍 Search work orders..." 
+          style="width: 100%; max-width: 500px;"
+          oninput="searchWorkOrders(this.value)"
+        >
+      </div>
+      <div id="workOrdersList" class="work-orders-list">
+        <!-- Work orders will be loaded here -->
+      </div>
+    </div>
+
+    <!-- Calendar Tab -->
+    <div id="calendar" class="tab-content">
+      <div class="calendar-container">
+        <div class="calendar-header">
+          <div class="calendar-title" id="calendarTitle">January 2026</div>
+          <div class="calendar-nav">
+            <button class="btn btn-secondary" onclick="previousMonth()">◀ Prev</button>
+            <button class="btn btn-secondary" onclick="today()">Today</button>
+            <button class="btn btn-secondary" onclick="nextMonth()">Next ▶</button>
+          </div>
+        </div>
+        <div id="calendarGrid">
+          <!-- Calendar will be rendered here -->
+        </div>
+      </div>
+    </div>
+
+    <!-- Parts Tab -->
+    <div id="parts" class="tab-content">
+      <div class="empty-state">
+        <div class="empty-icon">🔩</div>
+        <div class="empty-title">Parts Inventory</div>
+        <div class="empty-message">
+          Parts tracking coming soon. This will help you manage spare parts inventory, 
+          track usage, and get reorder alerts.
+        </div>
+      </div>
+    </div>
+
+    <!-- History Tab -->
+    <div id="history" class="tab-content">
+      <div id="maintenanceHistory" class="work-orders-list">
+        <!-- History will be loaded here -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal for New/Edit Work Order -->
+  <div id="workOrderModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <div class="modal-title" id="modalTitle">New Work Order</div>
+        <button class="modal-close" onclick="closeModal()">×</button>
+      </div>
+
+      <form id="workOrderForm" onsubmit="saveWorkOrder(event)">
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Equipment Serial No *</label>
+            <input type="text" id="equipmentSerial" required placeholder="Enter serial number">
+          </div>
+
+          <div class="form-group">
+            <label>Job Number</label>
+            <input type="text" id="jobNumber" placeholder="Link to job (optional)">
+          </div>
+
+          <div class="form-group">
+            <label>Maintenance Type *</label>
+            <select id="maintenanceType" required>
+              <option value="">Select type</option>
+              <option value="Preventive">Preventive</option>
+              <option value="Corrective">Corrective</option>
+              <option value="Emergency">Emergency</option>
+              <option value="Inspection">Inspection</option>
+              <option value="Calibration">Calibration</option>
+              <option value="Overhaul">Overhaul</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Priority *</label>
+            <select id="priority" required>
+              <option value="Low">Low</option>
+              <option value="Medium">Medium</option>
+              <option value="High">High</option>
+              <option value="Critical">Critical</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Scheduled Date *</label>
+            <input type="date" id="maintenanceDate" required>
+          </div>
+
+          <div class="form-group">
+            <label>Technician</label>
+            <input type="text" id="technician" placeholder="Assigned technician">
+          </div>
+
+          <div class="form-group full-width">
+            <label>Description *</label>
+            <textarea id="description" required placeholder="Describe the maintenance work..."></textarea>
+          </div>
+
+          <div class="form-group">
+            <label>Estimated Downtime (hours)</label>
+            <input type="number" id="downtime" step="0.5" min="0" placeholder="0.0">
+          </div>
+
+          <div class="form-group">
+            <label>Estimated Cost (USD)</label>
+            <input type="number" id="cost" step="0.01" min="0" placeholder="0.00">
+          </div>
+
+          <div class="form-group full-width">
+            <label>Before Photos</label>
+            <div class="photo-capture" id="photoCapture">
+              <div class="photo-item" onclick="capturePhoto()">
+                <div class="photo-add">📷</div>
+              </div>
+            </div>
+            <input type="file" id="photoInput" accept="image/*" capture="environment" style="display: none;" onchange="handlePhotoCapture(this)">
+          </div>
+        </div>
+
+        <div style="display: flex; gap: 12px; justify-content: flex-end; margin-top: 24px;">
+          <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary">
+            <span>💾</span>
+            Save Work Order
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+  (function() {
+    'use strict';
+    
+    // ==================== STATE MANAGEMENT ====================
+    let currentTab = 'dashboard';
+    let currentMonth = new Date().getMonth();
+    let currentYear = new Date().getFullYear();
+    let workOrders = [];
+    let maintenanceHistory = [];
+
+    // ==================== INITIALIZATION ====================
+    // Initialize immediately when script runs (page already loaded when modal opens)
+    (function initMaintenance() {
+      loadDashboardData();
+      setDefaultDate();
+    })();
+
+    function setDefaultDate() {
+      const today = new Date().toISOString().split('T')[0];
+      document.getElementById('maintenanceDate').value = today;
+    }
+
+    // ==================== TAB SWITCHING ====================
+    function switchTab(tabName) {
+      // Update active tab
+      document.querySelectorAll('.tab').forEach(tab => {
+        tab.classList.remove('active');
+      });
+      document.querySelector(`[data-tab="${tabName}"]`).classList.add('active');
+
+      // Update active content
+      document.querySelectorAll('.tab-content').forEach(content => {
+        content.classList.remove('active');
+      });
+      document.getElementById(tabName).classList.add('active');
+
+      currentTab = tabName;
+
+      // Load data for the tab
+      if (tabName === 'work-orders') {
+        loadWorkOrders();
+      } else if (tabName === 'calendar') {
+        renderCalendar();
+      } else if (tabName === 'history') {
+        loadMaintenanceHistory();
+      }
+    }
+
+    // ==================== DASHBOARD ====================
+    function loadDashboardData() {
+      // Show loading
+      document.getElementById('statsGrid').innerHTML = '<div class="loading"><div class="spinner"></div>Loading statistics...</div>';
+      
+      // Call backend
+      google.script.run
+        .withSuccessHandler(renderDashboard)
+        .withFailureHandler(handleError)
+        .getMaintenanceDashboard();
+    }
+
+    function renderDashboard(data) {
+      // Render stats
+      const statsHTML = `
+        <div class="stat-card">
+          <div class="stat-icon">📅</div>
+          <div class="stat-label">Scheduled</div>
+          <div class="stat-value">${data.scheduled || 0}</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">⚙️</div>
+          <div class="stat-label">In Progress</div>
+          <div class="stat-value">${data.inProgress || 0}</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">⚠️</div>
+          <div class="stat-label">Overdue</div>
+          <div class="stat-value" style="color: #ef4444;">${data.overdue || 0}</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">✅</div>
+          <div class="stat-label">Completed (MTD)</div>
+          <div class="stat-value">${data.completed || 0}</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">💰</div>
+          <div class="stat-label">Total Cost (MTD)</div>
+          <div class="stat-value">$${(data.totalCost || 0).toLocaleString()}</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">⏱️</div>
+          <div class="stat-label">Downtime (MTD)</div>
+          <div class="stat-value">${(data.totalDowntime || 0).toFixed(1)}h</div>
+        </div>
+      `;
+      document.getElementById('statsGrid').innerHTML = statsHTML;
+
+      // Render upcoming maintenance
+      renderUpcomingMaintenance(data.upcoming || []);
+    }
+
+    function renderUpcomingMaintenance(items) {
+      const container = document.getElementById('upcomingMaintenance');
+      
+      if (items.length === 0) {
+        container.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-icon">✅</div>
+            <div class="empty-title">No Upcoming Maintenance</div>
+            <div class="empty-message">All maintenance tasks are up to date!</div>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = items.map(item => `
+        <div class="work-order-card" onclick="viewWorkOrder('${item.maintenanceId}')">
+          <div class="work-order-header">
+            <div>
+              <div class="work-order-id">${item.workOrderNumber || item.maintenanceId}</div>
+              <div style="color: #94a3b8; font-size: 13px; margin-top: 4px;">
+                ${item.equipmentSerial} - ${item.equipmentDescription || ''}
+              </div>
+            </div>
+            <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+              <span class="status-badge status-${item.status.toLowerCase().replace(' ', '-')}">${item.status}</span>
+              <span class="priority-badge priority-${item.priority.toLowerCase()}">${item.priority}</span>
+            </div>
+          </div>
+          <div class="work-order-details">
+            <div class="detail-row">
+              <span class="detail-icon">📅</span>
+              <span class="detail-label">Due Date:</span>
+              <span class="detail-value">${formatDate(item.maintenanceDate)}</span>
+            </div>
+            <div class="detail-row">
+              <span class="detail-icon">🔧</span>
+              <span class="detail-label">Type:</span>
+              <span class="detail-value">${item.maintenanceType}</span>
+            </div>
+            <div class="detail-row">
+              <span class="detail-icon">👤</span>
+              <span class="detail-label">Technician:</span>
+              <span class="detail-value">${item.technician || 'Not assigned'}</span>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // ==================== WORK ORDERS ====================
+    function loadWorkOrders() {
+      document.getElementById('workOrdersList').innerHTML = '<div class="loading"><div class="spinner"></div>Loading work orders...</div>';
+      
+      google.script.run
+        .withSuccessHandler(renderWorkOrders)
+        .withFailureHandler(handleError)
+        .getAllWorkOrders();
+    }
+
+    function renderWorkOrders(orders) {
+      workOrders = orders;
+      const container = document.getElementById('workOrdersList');
+      
+      if (orders.length === 0) {
+        container.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-icon">📋</div>
+            <div class="empty-title">No Work Orders</div>
+            <div class="empty-message">Create your first work order to get started!</div>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = orders.map(order => `
+        <div class="work-order-card" onclick="viewWorkOrder('${order.maintenanceId}')">
+          <div class="work-order-header">
+            <div>
+              <div class="work-order-id">${order.workOrderNumber || order.maintenanceId}</div>
+              <div style="color: #94a3b8; font-size: 13px; margin-top: 4px;">
+                ${order.equipmentSerial} - ${order.equipmentDescription || ''}
+              </div>
+            </div>
+            <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+              <span class="status-badge status-${order.status.toLowerCase().replace(' ', '-')}">${order.status}</span>
+              <span class="priority-badge priority-${order.priority.toLowerCase()}">${order.priority}</span>
+            </div>
+          </div>
+          <div class="work-order-details">
+            <div class="detail-row">
+              <span class="detail-icon">📅</span>
+              <span class="detail-label">Date:</span>
+              <span class="detail-value">${formatDate(order.maintenanceDate)}</span>
+            </div>
+            <div class="detail-row">
+              <span class="detail-icon">🔧</span>
+              <span class="detail-label">Type:</span>
+              <span class="detail-value">${order.maintenanceType}</span>
+            </div>
+            <div class="detail-row">
+              <span class="detail-icon">📝</span>
+              <span class="detail-label">Description:</span>
+              <span class="detail-value">${order.description}</span>
+            </div>
+            <div class="detail-row">
+              <span class="detail-icon">💰</span>
+              <span class="detail-label">Cost:</span>
+              <span class="detail-value">$${(order.cost || 0).toFixed(2)}</span>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function searchWorkOrders(query) {
+      const filtered = workOrders.filter(order => 
+        order.equipmentSerial.toLowerCase().includes(query.toLowerCase()) ||
+        order.description.toLowerCase().includes(query.toLowerCase()) ||
+        order.workOrderNumber.toLowerCase().includes(query.toLowerCase())
+      );
+      renderWorkOrders(filtered);
+    }
+
+    // ==================== MODAL MANAGEMENT ====================
+    function openNewWorkOrder() {
+      document.getElementById('modalTitle').textContent = 'New Work Order';
+      document.getElementById('workOrderForm').reset();
+      setDefaultDate();
+      document.getElementById('workOrderModal').classList.add('active');
+    }
+
+    function closeModal() {
+      document.getElementById('workOrderModal').classList.remove('active');
+    }
+
+    function viewWorkOrder(id) {
+      // TODO: Load and display work order details
+      alert('View work order: ' + id);
+    }
+
+    // ==================== FORM SUBMISSION ====================
+    function saveWorkOrder(event) {
+      event.preventDefault();
+      
+      const formData = {
+        equipmentSerial: document.getElementById('equipmentSerial').value,
+        jobNumber: document.getElementById('jobNumber').value,
+        maintenanceType: document.getElementById('maintenanceType').value,
+        priority: document.getElementById('priority').value,
+        maintenanceDate: document.getElementById('maintenanceDate').value,
+        technician: document.getElementById('technician').value,
+        description: document.getElementById('description').value,
+        downtime: parseFloat(document.getElementById('downtime').value) || 0,
+        cost: parseFloat(document.getElementById('cost').value) || 0
+      };
+
+      // Show loading
+      alert('Saving work order...');
+
+      google.script.run
+        .withSuccessHandler(function(result) {
+          alert('✅ Work order created successfully!');
+          closeModal();
+          loadDashboardData();
+          if (currentTab === 'work-orders') loadWorkOrders();
+        })
+        .withFailureHandler(handleError)
+        .createWorkOrder(formData);
+    }
+
+    // ==================== PHOTO CAPTURE ====================
+    function capturePhoto() {
+      document.getElementById('photoInput').click();
+    }
+
+    function handlePhotoCapture(input) {
+      if (input.files && input.files[0]) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+          const photoCapture = document.getElementById('photoCapture');
+          const photoItem = document.createElement('div');
+          photoItem.className = 'photo-item';
+          photoItem.innerHTML = `<img src="${e.target.result}" alt="Captured photo">`;
+          photoCapture.insertBefore(photoItem, photoCapture.firstChild);
+        };
+        reader.readAsDataURL(input.files[0]);
+      }
+    }
+
+    // ==================== CALENDAR ====================
+    function renderCalendar() {
+      // Calendar rendering will be implemented
+      alert('Calendar view coming soon!');
+    }
+
+    function previousMonth() {
+      currentMonth--;
+      if (currentMonth < 0) {
+        currentMonth = 11;
+        currentYear--;
+      }
+      renderCalendar();
+    }
+
+    function nextMonth() {
+      currentMonth++;
+      if (currentMonth > 11) {
+        currentMonth = 0;
+        currentYear++;
+      }
+      renderCalendar();
+    }
+
+    function today() {
+      currentMonth = new Date().getMonth();
+      currentYear = new Date().getFullYear();
+      renderCalendar();
+    }
+
+    function showScheduler() {
+      switchTab('calendar');
+    }
+
+    // ==================== HISTORY ====================
+    function loadMaintenanceHistory() {
+      document.getElementById('maintenanceHistory').innerHTML = '<div class="loading"><div class="spinner"></div>Loading history...</div>';
+      
+      google.script.run
+        .withSuccessHandler(renderHistory)
+        .withFailureHandler(handleError)
+        .getMaintenanceHistory();
+    }
+
+    function renderHistory(history) {
+      maintenanceHistory = history;
+      const container = document.getElementById('maintenanceHistory');
+      
+      if (history.length === 0) {
+        container.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-icon">📜</div>
+            <div class="empty-title">No History</div>
+            <div class="empty-message">Completed maintenance records will appear here.</div>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = history.map(item => `
+        <div class="work-order-card">
+          <div class="work-order-header">
+            <div>
+              <div class="work-order-id">${item.workOrderNumber || item.maintenanceId}</div>
+              <div style="color: #94a3b8; font-size: 13px; margin-top: 4px;">
+                ${item.equipmentSerial}
+              </div>
+            </div>
+            <span class="status-badge status-completed">Completed</span>
+          </div>
+          <div class="work-order-details">
+            <div class="detail-row">
+              <span class="detail-icon">📅</span>
+              <span class="detail-label">Completed:</span>
+              <span class="detail-value">${formatDate(item.completedAt)}</span>
+            </div>
+            <div class="detail-row">
+              <span class="detail-icon">🔧</span>
+              <span class="detail-label">Type:</span>
+              <span class="detail-value">${item.maintenanceType}</span>
+            </div>
+            <div class="detail-row">
+              <span class="detail-icon">💰</span>
+              <span class="detail-label">Cost:</span>
+              <span class="detail-value">$${(item.cost || 0).toFixed(2)}</span>
+            </div>
+            <div class="detail-row">
+              <span class="detail-icon">⏱️</span>
+              <span class="detail-label">Downtime:</span>
+              <span class="detail-value">${item.downtime || 0} hours</span>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // ==================== UTILITIES ====================
+    function formatDate(dateStr) {
+      if (!dateStr) return 'N/A';
+      const date = new Date(dateStr);
+      return date.toLocaleDateString('en-US', { 
+        year: 'numeric', 
+        month: 'short', 
+        day: 'numeric' 
+      });
+    }
+
+    function handleError(error) {
+      console.error('Error:', error);
+      alert('❌ Error: ' + error.message);
+    }
+
+    // Close modal on outside click
+    document.getElementById('workOrderModal').addEventListener('click', function(e) {
+      if (e.target === this) {
+        closeModal();
+      }
+    });
+    
+    // ==================== EXPOSE FUNCTIONS TO GLOBAL SCOPE ====================
+    // Make functions accessible from onclick handlers in HTML
+    window.maintenanceModule = {
+      switchTab: switchTab,
+      openNewWorkOrder: openNewWorkOrder,
+      closeModal: closeModal,
+      viewWorkOrder: viewWorkOrder,
+      searchWorkOrders: searchWorkOrders,
+      capturePhoto: capturePhoto,
+      handlePhotoCapture: handlePhotoCapture,
+      saveWorkOrder: saveWorkOrder,
+      renderCalendar: renderCalendar,
+      previousMonth: previousMonth,
+      nextMonth: nextMonth,
+      today: today,
+      showScheduler: showScheduler
+    };
+    
+    // Also expose to global scope for onclick compatibility
+    window.switchTab = switchTab;
+    window.openNewWorkOrder = openNewWorkOrder;
+    window.closeModal = closeModal;
+    window.viewWorkOrder = viewWorkOrder;
+    window.searchWorkOrders = searchWorkOrders;
+    window.capturePhoto = capturePhoto;
+    window.handlePhotoCapture = handlePhotoCapture;
+    window.saveWorkOrder = saveWorkOrder;
+    window.renderCalendar = renderCalendar;
+    window.previousMonth = previousMonth;
+    window.nextMonth = nextMonth;
+    window.today = today;
+    window.showScheduler = showScheduler;
+    
+  })(); // End IIFE
+  </script>
+</body>
+</html>
